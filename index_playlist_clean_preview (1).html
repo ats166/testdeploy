@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>강의 영상 플레이리스트</title>
+<style>
+:root { --radius:16px; }
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:16px;background:#fafafa;}
+.wrap{max-width:1100px;margin:0 auto;}
+header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;}
+h1{font-size:20px;margin:0;}
+.sub{opacity:.7;font-size:13px;}
+.grid{margin-top:14px;display:grid;grid-template-columns:1fr;gap:14px;}
+@media(min-width:980px){.grid{grid-template-columns:1.35fr 1fr;}}
+.card{background:#fff;border:1px solid #e7e7e7;border-radius:var(--radius);box-shadow:0 6px 18px rgba(0,0,0,.04);overflow:hidden;}
+.playerWrap{display:flex;justify-content:center;padding:16px;}
+.player{
+  width:min(340px,92vw);
+  aspect-ratio:888/1700;
+  background:#000;border-radius:14px;overflow:hidden;position:relative;
+}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit: contain;}
+.bar{display:flex;gap:8px;padding:12px;align-items:center;flex-wrap:wrap;border-top:1px solid #eee;}
+button.nav{padding:10px 12px;border-radius:12px;border:1px solid #d0d0d0;background:#fff;cursor:pointer;font-weight:700;}
+button.nav:disabled{opacity:.5;cursor:not-allowed;}
+.pill{padding:8px 10px;border-radius:999px;background:#f4f4f4;font-size:12px;opacity:.85;margin-left:auto;}
+.cta{display:flex;gap:10px;padding:12px;border-top:1px solid #eee;flex-wrap:wrap;}
+.cta a{display:inline-flex;align-items:center;justify-content:center;padding:11px 14px;border-radius:14px;border:1px solid #d0d0d0;background:#fff;text-decoration:none;color:inherit;font-weight:800;flex:1 1 220px;}
+.cta a:hover{background:#f7f7f7;}
+.list{padding:10px;}
+.search{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #ddd;outline:none;}
+ul{list-style:none;padding:0;margin:10px 0 0;max-height:650px;overflow:auto;}
+li{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:14px;cursor:pointer;position:relative;}
+li:hover{background:#f7f7f7;}
+li.active{background:#f0f6ff;outline:1px solid #d6e7ff;}
+li.upnext{background:#f6ffed;outline:1px solid #d9f7be;}
+.badge{margin-left:auto;font-size:11px;font-weight:800;opacity:.75;padding:4px 8px;border-radius:999px;background:#f4f4f4;align-self:center;}
+li.upnext .badge{background:#d9f7be;}
+.idx{width:34px;height:34px;border-radius:12px;background:#f4f4f4;display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto;}
+.title{font-weight:800;}
+.small{font-size:12px;opacity:.7;margin-top:2px;}
+kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:#f3f3f3;padding:2px 6px;border-radius:6px;border:1px solid #e5e5e5;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+<h1>강의 영상 플레이리스트</h1>
+<div class="sub">오른쪽 목록 · <kbd>←</kbd>/<kbd>→</kbd> 이동</div>
+</header>
+
+<div class="grid">
+
+<div class="card">
+
+<div class="playerWrap">
+<div class="player">
+<iframe id="frame" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+</div>
+</div>
+
+<div class="bar">
+<button class="nav" id="prev">이전</button>
+<button class="nav" id="next">다음</button>
+<span class="pill" id="status"></span>
+</div>
+
+<div class="cta">
+<a href="https://www.iamchart.co.kr" target="_blank">아임차트M 바로가기</a>
+<a href="https://iamchart.com/bbs/register.php" target="_blank">아임차트 회원가입</a>
+<a href="https://forms.gle/rEt24sapdm8UFsvv8" target="_blank">아임차트 프리미엄 신청</a>
+<a href="https://forms.gle/Z7YqoaqyBFtSaAXXA" target="_blank">아임차트 정기결제 신청</a>
+</div>
+
+</div>
+
+<div class="card list">
+<input id="q" class="search" placeholder="목록 검색 (예: 2-2, 닥터캔들)"/>
+<ul id="ul"></ul>
+</div>
+
+</div>
+</div>
+
+<script>
+const items=[
+{title:"1-1. 오늘의 공략주",id:"1mtHf4qGEsQdiZLhfgrb9evirDK0S3xWz"},
+{title:"1-2. 추세전환종목추출",id:"1ZLXBLJkpQ_uSfkI63Quql2OQnvGkqdPe"},
+{title:"2-1. 추세확인",id:"14iWU5pomj-QuQVelSGF_lH0o9crwMXdn"},
+{title:"2-2. 추세확인 닥터캔들",id:"1uHovy4fy07MmQFrCmJRYibh8oAtB0s25"},
+{title:"3-1. 분할매매표",id:"1x1MCvfhOiSyb4iDROfMGDyrbEMEhCI8c"},
+{title:"3-2. 고저가예측",id:"1_gDyJoWwxBUhbSf3erUQpUZCqXTEB77a"}
+];
+
+const frame=document.getElementById("frame");
+const prevBtn=document.getElementById("prev");
+const nextBtn=document.getElementById("next");
+const status=document.getElementById("status");
+const ul=document.getElementById("ul");
+const q=document.getElementById("q");
+
+function drivePreviewUrl(id){
+return `https://drive.google.com/file/d/${id}/preview`;
+}
+
+let idx=0;
+
+function renderList(filter=""){
+const ft=(filter||"").trim().toLowerCase();
+ul.innerHTML="";
+
+items.forEach((it,i)=>{
+
+if(ft && !it.title.toLowerCase().includes(ft)) return;
+
+const li=document.createElement("li");
+li.dataset.i=String(i);
+
+const idxBox=document.createElement("div");
+idxBox.className="idx";
+idxBox.textContent=i+1;
+
+const meta=document.createElement("div");
+
+const t=document.createElement("div");
+t.className="title";
+t.textContent=it.title;
+
+const s=document.createElement("div");
+s.className="small";
+s.textContent="클릭해서 재생";
+
+meta.appendChild(t);
+meta.appendChild(s);
+
+const badge=document.createElement("div");
+badge.className="badge";
+
+li.appendChild(idxBox);
+li.appendChild(meta);
+li.appendChild(badge);
+
+li.onclick=()=>setIdx(i);
+
+ul.appendChild(li);
+
+});
+
+updateHighlights();
+}
+
+function updateHighlights(){
+
+const nextIndex=idx+1;
+
+[...ul.children].forEach(li=>{
+
+const i=Number(li.dataset.i);
+
+li.classList.toggle("active",i===idx);
+li.classList.toggle("upnext",i===nextIndex);
+
+const badge=li.querySelector(".badge");
+
+if(i===nextIndex) badge.textContent="다음";
+else badge.textContent="";
+
+});
+
+}
+
+function setIdx(i){
+
+idx=Math.max(0,Math.min(items.length-1,i));
+
+prevBtn.disabled=idx===0;
+nextBtn.disabled=idx===items.length-1;
+
+status.textContent=`${idx+1} / ${items.length} · ${items[idx].title}`;
+
+frame.src=drivePreviewUrl(items[idx].id);
+
+updateHighlights();
+
+}
+
+prevBtn.onclick=()=>setIdx(idx-1);
+nextBtn.onclick=()=>setIdx(idx+1);
+
+window.addEventListener("keydown",(e)=>{
+
+if(e.key==="ArrowLeft") prevBtn.click();
+if(e.key==="ArrowRight") nextBtn.click();
+
+});
+
+q.addEventListener("input",()=>renderList(q.value));
+
+renderList("");
+setIdx(0);
+
+</script>
+
+</body>
+</html>
